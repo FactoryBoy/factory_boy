@@ -35,12 +35,18 @@ FuzzyText
 ---------
 
 
-.. class:: FuzzyText(length=12, chars=string.ascii_letters, prefix='')
+.. class:: FuzzyText(prefix='', length=12, suffix='', chars=string.ascii_letters)
 
     The :class:`FuzzyText` fuzzer yields random strings beginning with
     the given :attr:`prefix`, followed by :attr:`length` characters chosen
     from the :attr:`chars` character set,
     and ending with the given :attr:`suffix`.
+
+    .. code-block:: pycon
+
+        >>> from factory.fuzzy import FuzzyText
+        >>> FuzzyText('ID-', 3, '!', 'x').fuzz()
+        'ID-xxx!'
 
     .. attribute:: length
 
@@ -56,8 +62,8 @@ FuzzyText
 
     .. attribute:: chars
 
-        char iterable, the chars to choose from; defaults to the list of ascii
-            letters and numbers.
+        char iterable, the chars to choose from; defaults to upper- and
+        lowercase ASCII letters.
 
 
 FuzzyChoice
