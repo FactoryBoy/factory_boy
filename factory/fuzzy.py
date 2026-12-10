@@ -30,6 +30,18 @@ class BaseFuzzyAttribute(declarations.BaseDeclaration):
     def evaluate(self, instance, step, extra):
         return self.fuzz()
 
+    def _resolve(self, value, instance, step, extra):
+        """Evaluate `value` if it is a declaration, else return it as is.
+
+        Bounds and other parameters of a fuzzy attribute may themselves be
+        declarations (e.g. ``SelfAttribute``) referring to attributes that can
+        differ from one build to another, so they must be resolved on each
+        build instead of being used as plain values.
+        """
+        if isinstance(value, declarations.BaseDeclaration):
+            return value.evaluate(instance, step, extra)
+        return value
+
 
 class FuzzyAttribute(BaseFuzzyAttribute):
     """Similar to LazyAttribute, but yields random values.
@@ -114,8 +126,21 @@ class FuzzyInteger(BaseFuzzyAttribute):
 
         super().__init__()
 
+    def evaluate(self, instance, step, extra):
+        if isinstance(self.low, declarations.BaseDeclaration) or isinstance(
+            self.high, declarations.BaseDeclaration
+        ):
+            return self._fuzz(
+                self._resolve(self.low, instance, step, extra),
+                self._resolve(self.high, instance, step, extra),
+            )
+        return self.fuzz()
+
     def fuzz(self):
-        return random.randgen.randrange(self.low, self.high + 1, self.step)
+        return self._fuzz(self.low, self.high)
+
+    def _fuzz(self, low, high):
+        return random.randgen.randrange(low, high + 1, self.step)
 
 
 class FuzzyDecimal(BaseFuzzyAttribute):
@@ -132,8 +157,21 @@ class FuzzyDecimal(BaseFuzzyAttribute):
 
         super().__init__()
 
+    def evaluate(self, instance, step, extra):
+        if isinstance(self.low, declarations.BaseDeclaration) or isinstance(
+            self.high, declarations.BaseDeclaration
+        ):
+            return self._fuzz(
+                self._resolve(self.low, instance, step, extra),
+                self._resolve(self.high, instance, step, extra),
+            )
+        return self.fuzz()
+
     def fuzz(self):
-        base = decimal.Decimal(str(random.randgen.uniform(self.low, self.high)))
+        return self._fuzz(self.low, self.high)
+
+    def _fuzz(self, low, high):
+        base = decimal.Decimal(str(random.randgen.uniform(low, high)))
         return base.quantize(decimal.Decimal(10) ** -self.precision)
 
 
@@ -151,8 +189,21 @@ class FuzzyFloat(BaseFuzzyAttribute):
 
         super().__init__()
 
+    def evaluate(self, instance, step, extra):
+        if isinstance(self.low, declarations.BaseDeclaration) or isinstance(
+            self.high, declarations.BaseDeclaration
+        ):
+            return self._fuzz(
+                self._resolve(self.low, instance, step, extra),
+                self._resolve(self.high, instance, step, extra),
+            )
+        return self.fuzz()
+
     def fuzz(self):
-        base = random.randgen.uniform(self.low, self.high)
+        return self._fuzz(self.low, self.high)
+
+    def _fuzz(self, low, high):
+        base = random.randgen.uniform(low, high)
         return float(format(base, '.%dg' % self.precision))
 
 
