@@ -7,6 +7,9 @@ ChangeLog
 ------------------
 
 - Add support for Django 5.2
+- Fix :class:`~factory.fuzzy.FuzzyInteger`, :class:`~factory.fuzzy.FuzzyDecimal` and
+  :class:`~factory.fuzzy.FuzzyFloat` crashing when passed a declaration
+  (e.g. :class:`~factory.SelfAttribute`) as ``low`` or ``high`` bound.
 
 
 3.3.3 (2025-02-03)

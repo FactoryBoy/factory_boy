@@ -7,6 +7,7 @@ import unittest
 import warnings
 from unittest import mock
 
+import factory
 from factory import fuzzy, random
 
 from . import utils
@@ -122,6 +123,39 @@ class FuzzyIntegerTestCase(unittest.TestCase):
 
         self.assertEqual((5 + 8 + 1) * 3, res)
 
+    def test_self_attribute_bounds(self):
+        class TestFactory(factory.Factory):
+            class Meta:
+                model = dict
+
+            low = 10
+            high = 20
+            value = fuzzy.FuzzyInteger(
+                factory.SelfAttribute('low'), factory.SelfAttribute('high'),
+            )
+
+        for _i in range(20):
+            res = TestFactory()['value']
+            self.assertIn(res, range(10, 21))
+
+    def test_self_attribute_bounds_per_build(self):
+        class TestFactory(factory.Factory):
+            class Meta:
+                model = dict
+
+            low = 10
+            high = 20
+            value = fuzzy.FuzzyInteger(
+                factory.SelfAttribute('low'), factory.SelfAttribute('high'),
+            )
+
+        # The referenced bounds may be overridden on each build, so they must
+        # be resolved again instead of being used as plain values.
+        seen = set()
+        for _i in range(50):
+            seen.add(TestFactory(low=100, high=102)['value'])
+        self.assertEqual({100, 101, 102}, seen)
+
 
 class FuzzyDecimalTestCase(unittest.TestCase):
     def test_definition(self):
@@ -193,6 +227,24 @@ class FuzzyDecimalTestCase(unittest.TestCase):
         finally:
             decimal_context.traps[decimal.FloatOperation] = old_traps
 
+    def test_self_attribute_bounds(self):
+        class TestFactory(factory.Factory):
+            class Meta:
+                model = dict
+
+            low = 1
+            high = 2
+            value = fuzzy.FuzzyDecimal(
+                factory.SelfAttribute('low'), factory.SelfAttribute('high'),
+            )
+
+        for _i in range(20):
+            res = TestFactory()['value']
+            self.assertTrue(
+                decimal.Decimal('1') <= res <= decimal.Decimal('2'),
+                "value %s is not between 1 and 2" % res,
+            )
+
 
 class FuzzyFloatTestCase(unittest.TestCase):
     def test_definition(self):
@@ -252,6 +304,21 @@ class FuzzyFloatTestCase(unittest.TestCase):
             res = utils.evaluate_declaration(fuzz)
 
         self.assertEqual(8.001, res)
+
+    def test_self_attribute_bounds(self):
+        class TestFactory(factory.Factory):
+            class Meta:
+                model = dict
+
+            low = 1.0
+            high = 2.0
+            value = fuzzy.FuzzyFloat(
+                factory.SelfAttribute('low'), factory.SelfAttribute('high'),
+            )
+
+        for _i in range(20):
+            res = TestFactory()['value']
+            self.assertTrue(1.0 <= res <= 2.0, "value %s is not between 1.0 and 2.0" % res)
 
 
 class FuzzyDateTestCase(unittest.TestCase):
