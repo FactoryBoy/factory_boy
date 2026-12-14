@@ -600,6 +600,40 @@ class Trait(Parameter):
         super().__init__()
         self.overrides = overrides
 
+    @classmethod
+    def _get_default_declaration(cls, declarations, field_name):
+        """Retrieve the declaration a trait override should fall back to.
+
+        For a plain field, that is the declaration registered under the
+        same name. For a deep field such as ``foo__value``, the fallback
+        is the value the ``foo`` SubFactory would have used on its own:
+        either the default passed to the SubFactory, or the declaration
+        from the wrapped factory. Without this, the trait's ``Maybe``
+        falls back to ``SKIP`` and silently drops the default, even when
+        the trait is disabled.
+        """
+        if field_name in declarations:
+            return declarations[field_name]
+
+        root, sep, subfield = field_name.partition(enums.SPLITTER)
+        if not sep:
+            return SKIP
+
+        root_declaration = declarations.get(root)
+        if not isinstance(root_declaration, SubFactory):
+            return SKIP
+        if subfield in root_declaration._defaults:
+            return root_declaration._defaults[subfield]
+        if root_declaration.factory_wrapper.factory is None:
+            # The wrapped factory is referenced by path and has not been
+            # imported yet; don't force the import at class creation time.
+            return SKIP
+        subfactory = root_declaration.get_factory()
+        return cls._get_default_declaration(
+            subfactory._meta.declarations,
+            subfield,
+        )
+
     def as_declarations(self, field_name, declarations):
         overrides = {}
         for maybe_field, new_value in self.overrides.items():
@@ -612,7 +646,10 @@ class Trait(Parameter):
                     default=False,
                 ),
                 yes_declaration=new_value,
-                no_declaration=declarations.get(maybe_field, SKIP),
+                no_declaration=self._get_default_declaration(
+                    declarations,
+                    maybe_field,
+                ),
             )
         return overrides
 
