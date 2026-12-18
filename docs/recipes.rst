@@ -560,6 +560,25 @@ In order to get a dict, we'll just have to swap the model; the easiest way is to
     {'first_name': "Agent 000", 'username': 'john_doe'}
 
 
+Each call to :meth:`factory.build` above creates a new factory class, so
+its sequence starts over. To build several dictionaries with an advancing
+sequence, define a subclass once and reuse its :meth:`~factory.Factory.build`
+method:
+
+.. code-block:: python
+
+    class UserDictFactory(UserFactory):
+        class Meta:
+            model = dict
+
+.. code-block:: pycon
+
+    >>> UserDictFactory.build()['first_name']
+    'Agent 000'
+    >>> UserDictFactory.build()['first_name']
+    'Agent 001'
+
+
 Fuzzying Django model field choices
 -----------------------------------
 
