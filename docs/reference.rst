@@ -1904,6 +1904,36 @@ A decorator is also provided, decorating a single method accepting the same
     >>> UserFactory.create(mbox='/tmp/alt')  # Creates dir /tmp/alt
 
 
+Return values
+~~~~~~~~~~~~~
+
+A :class:`PostGeneration` callable or a :func:`post_generation` method can
+omit the ``return`` statement. To change the generated object, modify it
+directly. Give the hook a different name from the field it changes so that
+the factory can pass the field to the model and the extra value to the hook.
+
+.. code-block:: pycon
+
+    >>> import factory
+    >>> class UserFactory(factory.DictFactory):
+    ...     name = 'Ada'
+    ...
+    ...     @factory.post_generation
+    ...     def add_title(obj, create, extracted, **kwargs):
+    ...         if extracted:
+    ...             obj['name'] = f"{extracted} {obj['name']}"
+    ...
+    >>> UserFactory.build()
+    {'name': 'Ada'}
+    >>> UserFactory.build(name='Grace', add_title='Dr.')
+    {'name': 'Dr. Grace'}
+
+The factory passes each hook's return value (including ``None``) to
+:meth:`Factory._after_postgeneration` in the ``results`` dictionary, keyed
+by the hook's name. Here, ``results['add_title']`` is ``None`` in both calls.
+The factory does not assign the return value to the object.
+
+
 PostGenerationMethodCall
 """"""""""""""""""""""""
 
