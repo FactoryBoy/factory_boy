@@ -408,6 +408,17 @@ class _Counter:
         self.seq = next_value
 
 
+def _get_batch_size(args, kwargs):
+    # A positional count leaves "size" available as a model field.
+    if len(args) == 1:
+        return args[0]
+    if args:
+        raise TypeError("Expected a single batch size")
+    if 'size' not in kwargs:
+        raise TypeError("Missing required argument: 'size'")
+    return kwargs.pop('size')
+
+
 class BaseFactory(Generic[T]):
     """Factory base support for sequences, attributes and stubs."""
 
@@ -517,7 +528,7 @@ class BaseFactory(Generic[T]):
         return cls._generate(enums.BUILD_STRATEGY, kwargs)
 
     @classmethod
-    def build_batch(cls, size: int, **kwargs) -> List[T]:
+    def build_batch(cls, *args: int, **kwargs) -> List[T]:
         """Build a batch of instances of the given class, with overridden attrs.
 
         The instances will not be saved and persisted to any datastore.
@@ -528,6 +539,7 @@ class BaseFactory(Generic[T]):
         Returns:
             object list: the built instances
         """
+        size = _get_batch_size(args, kwargs)
         return [cls.build(**kwargs) for _ in range(size)]
 
     @classmethod
@@ -539,7 +551,7 @@ class BaseFactory(Generic[T]):
         return cls._generate(enums.CREATE_STRATEGY, kwargs)
 
     @classmethod
-    def create_batch(cls, size: int, **kwargs) -> List[T]:
+    def create_batch(cls, *args: int, **kwargs) -> List[T]:
         """Create a batch of instances of the given class, with overridden attrs.
 
         The instances will be saved and persisted in the appropriate datastore.
@@ -550,6 +562,7 @@ class BaseFactory(Generic[T]):
         Returns:
             object list: the created instances
         """
+        size = _get_batch_size(args, kwargs)
         return [cls.create(**kwargs) for _ in range(size)]
 
     @classmethod
@@ -562,7 +575,7 @@ class BaseFactory(Generic[T]):
         return cls._generate(enums.STUB_STRATEGY, kwargs)
 
     @classmethod
-    def stub_batch(cls, size, **kwargs):
+    def stub_batch(cls, *args, **kwargs):
         """Stub a batch of instances of the given class, with overridden attrs.
 
         Args:
@@ -571,6 +584,7 @@ class BaseFactory(Generic[T]):
         Returns:
             object list: the stubbed instances
         """
+        size = _get_batch_size(args, kwargs)
         return [cls.stub(**kwargs) for _ in range(size)]
 
     @classmethod
@@ -591,7 +605,7 @@ class BaseFactory(Generic[T]):
         return action(**kwargs)
 
     @classmethod
-    def generate_batch(cls, strategy, size, **kwargs):
+    def generate_batch(cls, strategy, *args, **kwargs):
         """Generate a batch of instances.
 
         The instances will be created with the given strategy (one of
@@ -606,6 +620,7 @@ class BaseFactory(Generic[T]):
         """
         assert strategy in (enums.STUB_STRATEGY, enums.BUILD_STRATEGY, enums.CREATE_STRATEGY)
         batch_action = getattr(cls, '%s_batch' % strategy)
+        size = _get_batch_size(args, kwargs)
         return batch_action(size, **kwargs)
 
     @classmethod
@@ -624,7 +639,7 @@ class BaseFactory(Generic[T]):
         return cls.generate(strategy, **kwargs)
 
     @classmethod
-    def simple_generate_batch(cls, create, size, **kwargs):
+    def simple_generate_batch(cls, create, *args, **kwargs):
         """Generate a batch of instances.
 
         These instances will be either 'built' or 'created'.
@@ -637,6 +652,7 @@ class BaseFactory(Generic[T]):
             object list: the generated instances
         """
         strategy = enums.CREATE_STRATEGY if create else enums.BUILD_STRATEGY
+        size = _get_batch_size(args, kwargs)
         return cls.generate_batch(strategy, size, **kwargs)
 
 

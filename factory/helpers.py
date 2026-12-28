@@ -47,8 +47,9 @@ def build(klass, **kwargs):
     return make_factory(klass, **kwargs).build()
 
 
-def build_batch(klass, size, **kwargs):
+def build_batch(klass, *args, **kwargs):
     """Create a factory for the given class, and build a batch of instances."""
+    size = base._get_batch_size(args, kwargs)
     return make_factory(klass, **kwargs).build_batch(size)
 
 
@@ -57,8 +58,9 @@ def create(klass, **kwargs):
     return make_factory(klass, **kwargs).create()
 
 
-def create_batch(klass, size, **kwargs):
+def create_batch(klass, *args, **kwargs):
     """Create a factory for the given class, and create a batch of instances."""
+    size = base._get_batch_size(args, kwargs)
     return make_factory(klass, **kwargs).create_batch(size)
 
 
@@ -67,8 +69,9 @@ def stub(klass, **kwargs):
     return make_factory(klass, **kwargs).stub()
 
 
-def stub_batch(klass, size, **kwargs):
+def stub_batch(klass, *args, **kwargs):
     """Create a factory for the given class, and stub a batch of instances."""
+    size = base._get_batch_size(args, kwargs)
     return make_factory(klass, **kwargs).stub_batch(size)
 
 
@@ -77,8 +80,9 @@ def generate(klass, strategy, **kwargs):
     return make_factory(klass, **kwargs).generate(strategy)
 
 
-def generate_batch(klass, strategy, size, **kwargs):
+def generate_batch(klass, strategy, *args, **kwargs):
     """Create a factory for the given class, and generate instances."""
+    size = base._get_batch_size(args, kwargs)
     return make_factory(klass, **kwargs).generate_batch(strategy, size)
 
 
@@ -87,8 +91,9 @@ def simple_generate(klass, create, **kwargs):
     return make_factory(klass, **kwargs).simple_generate(create)
 
 
-def simple_generate_batch(klass, create, size, **kwargs):
+def simple_generate_batch(klass, create, *args, **kwargs):
     """Create a factory for the given class, and simple_generate instances."""
+    size = base._get_batch_size(args, kwargs)
     return make_factory(klass, **kwargs).simple_generate_batch(create, size)
 
 
