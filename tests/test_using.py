@@ -108,6 +108,37 @@ class TestModel(FakeModel):
     pass
 
 
+class BatchSizeTestCase(unittest.TestCase):
+    def test_size_field(self):
+        class ContainerFactory(factory.Factory):
+            class Meta:
+                model = Dummy
+
+        for api, prefix in [(ContainerFactory, ()), (factory, (Dummy,))]:
+            for method, extra in [
+                ('build_batch', ()),
+                ('create_batch', ()),
+                ('stub_batch', ()),
+                ('generate_batch', (factory.CREATE_STRATEGY,)),
+                ('simple_generate_batch', (False,)),
+            ]:
+                batch = getattr(api, method)
+                with self.subTest(api=api, method=method):
+                    items = batch(*prefix, *extra, 2, size=10)
+                    self.assertEqual([item.size for item in items], [10, 10])
+
+    def test_keyword_count(self):
+        items = factory.generate_batch(klass=Dummy, strategy=factory.BUILD_STRATEGY, size=2)
+        self.assertEqual([item.as_dict for item in items], [{}, {}])
+        self.assertEqual(factory.DictFactory.create_batch(size=2), [{}, {}])
+
+    def test_invalid_count_arguments(self):
+        with self.assertRaises(TypeError):
+            factory.DictFactory.build_batch()
+        with self.assertRaises(TypeError):
+            factory.DictFactory.build_batch(1, 2)
+
+
 class SimpleBuildTestCase(unittest.TestCase):
     """Tests the minimalist 'factory.build/create' functions."""
 

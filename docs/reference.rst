@@ -209,6 +209,11 @@ Attributes and methods
         through the 'build' strategy.
 
 
+        Pass the batch count positionally to set a field named ``size``.
+        For example, ``BoxFactory.build_batch(2, size=10)`` builds two boxes
+        with size 10. Without a positional count, ``size=2`` still requests
+        two instances. This applies to all batch methods and helpers.
+
     .. classmethod:: create(cls, **kwargs)
 
         Provides a new object, using the 'create' strategy.
