@@ -72,3 +72,31 @@ class FakerRegressionTests(unittest.TestCase):
         author = AuthorFactory()
 
         self.assertIn(author.pseudonym, ["yes", "no"])
+
+
+class UnknownParameterMessageTests(unittest.TestCase):
+    def test_unknown_parameter_does_not_repr_evaluated_values(self):
+        """Regression test for #1125.
+
+        Building the AttributeError for an unknown parameter must not
+        stringify already-evaluated values (which may be Django models
+        whose __repr__/__str__ triggers database queries).
+        """
+        repr_calls = []
+
+        class ExplodingRepr:
+            def __repr__(self):
+                repr_calls.append(True)
+                return "<exploding>"
+
+        class ExplodingFactory(factory.StubFactory):
+            aaa = ExplodingRepr()
+            zzz = factory.SelfAttribute("missing")
+
+        with self.assertRaises(AttributeError) as cm:
+            ExplodingFactory()
+
+        self.assertEqual([], repr_calls)
+        self.assertIn("'missing'", str(cm.exception))
+        self.assertIn("aaa", str(cm.exception))
+        self.assertIn("zzz", str(cm.exception))
