@@ -498,6 +498,29 @@ Seeding the random engine
         # Pass in any value
         factory.random.reseed_random('my awesome project')
 
+    To vary the data between runs and still reproduce a failure, choose a seed
+    once at test startup, before building any objects. Log it with the test results:
+
+    .. code-block:: python
+
+        import os
+        import secrets
+
+        import factory.random
+
+        seed = os.environ.get('FACTORY_SEED') or secrets.token_hex(8)
+        print(f'FACTORY_SEED={seed}')
+        factory.random.reseed_random(seed)
+
+    If the run prints ``FACTORY_SEED=ab12cd34ef567890``, set that environment
+    variable to the same string and repeat the original test command. Keep the
+    test order and factory calls the same: running just the failing test may
+    skip earlier calls that consumed random values.
+
+    A seed replays the sequence from the start. To resume partway through,
+    capture the state immediately before the calls you want to repeat and
+    restore it as described below. This can be useful when you don't know
+    the original seed.
 
 Reproducing unseeded tests
     A project might choose not to use an explicit random seed (for better fuzzing),
